@@ -49,7 +49,7 @@ First time installation:
 Navigate to `playwright`:
 
 ```shell
-npm install
+pnpm install
 ```
 
 ```shell
@@ -59,7 +59,7 @@ mvn clean install
 To run the tests, navigate to `playwright` and start the test fixture server:
 
 ```shell
-npm start
+pnpm start
 ```
 
 ```shell

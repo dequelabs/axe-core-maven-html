@@ -1,0 +1,18 @@
+packages:
+  - selenium
+  - playwright
+
+# pnpm 10 is required: frontend-maven-plugin 1.x (pinned for Java 8, see
+# .github/dependabot.yml) only knows how to launch pnpm via bin/pnpm.cjs, which
+# pnpm 11+ no longer ships. On pnpm 11+, replace this with `allowBuilds: {}`.
+onlyBuiltDependencies: []
+
+# ~6d23h, slightly under Dependabot's 7-day cooldown.
+minimumReleaseAge: 10020 # minutes
+minimumReleaseAgeExclude:
+  - "@deque/*"
+  - "@axe-devtools/*"
+  - "@axe-core/*"
+  # The update-axe-core workflow installs a new axe-core release right after it
+  # is published.
+  - axe-core

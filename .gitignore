@@ -13,3 +13,8 @@ node
 .cache
 
 axe-results.json
+
+# This repository uses pnpm
+package-lock.json
+yarn.lock
+.pnpm-store

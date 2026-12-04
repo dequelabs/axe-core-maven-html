@@ -7,13 +7,19 @@ releaseLevel="$1"
 
 oldVersion="$(node -pe 'require("./package.json").version')"
 
+# The release actions that call this script check the repository out themselves
+# and don't install dependencies, so install the release tooling here.
+# --ignore-scripts skips the root "prepare" script so husky's git hooks aren't
+# installed for the release commit the calling action creates.
+pnpm install --frozen-lockfile --ignore-scripts
+
 # TODO: standard-version is now deprecated: https://github.com/dequelabs/axe-core-maven-html/issues/366
 # If no release level is specified, let standard-version handle versioning
-if [ -z "$releaseLevel" ] 
+if [ -z "$releaseLevel" ]
 then
-  npx standard-version --skip.commit=true --skip.changelog=true --skip.tag=true
+  pnpm exec standard-version --skip.commit=true --skip.changelog=true --skip.tag=true
 else
-  npx standard-version --release-as "$releaseLevel" --skip.commit=true --skip.changelog=true --skip.tag=true
+  pnpm exec standard-version --release-as "$releaseLevel" --skip.commit=true --skip.changelog=true --skip.tag=true
 fi
 
 newVersion="$(node -pe 'require("./package.json").version')"
@@ -47,5 +53,5 @@ for package in utilities selenium playwright; do
   updateXML "$dequeDepVersionXpath" "$newVersion" "$package"/pom.xml
 done
 
-npx conventional-changelog-cli -p angular -i CHANGELOG.md -s
+pnpm exec conventional-changelog -p angular -i CHANGELOG.md -s
 

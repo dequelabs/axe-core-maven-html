@@ -69,19 +69,20 @@
         <version>1.15.4</version>
         <executions>
           <execution>
-            <id>install node and npm</id>
+            <id>install node and pnpm</id>
             <goals>
-              <goal>install-node-and-npm</goal>
+              <goal>install-node-and-pnpm</goal>
             </goals>
             <configuration>
-              <nodeVersion>v16.14.0</nodeVersion>
-              <npmVersion>8.5.5</npmVersion>
+              <nodeVersion>v24.22.3</nodeVersion>
+              <!-- Keep in sync with packageManager in ../package.json -->
+              <pnpmVersion>10.34.9</pnpmVersion>
             </configuration>
           </execution>
           <execution>
-            <id>npm install</id>
+            <id>pnpm install</id>
             <goals>
-              <goal>npm</goal>
+              <goal>pnpm</goal>
             </goals>
           </execution>
         </executions>
