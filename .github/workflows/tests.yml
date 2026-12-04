@@ -90,6 +90,12 @@ jobs:
           key: maven-cache-v1-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}-${{ matrix.java }}
           restore-keys: |
             maven-cache-v1-${{ runner.os }}-${{ matrix.java }}
+      - name: Install pnpm dependencies
+        # The fixture server serves files from node_modules. Install before it
+        # starts, so that a cache miss can't leave it nothing to serve, and so
+        # that Maven's own `pnpm install` finds node_modules up to date instead
+        # of rebuilding it under the running server.
+        run: pnpm install --frozen-lockfile
       - name: Start fixture server
         run: pnpm --dir playwright start &
       - name: Run Playwright tests
@@ -104,6 +110,7 @@ jobs:
         java: [8, 11, 17]
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-python@v7
       - uses: actions/cache@v6.1.0
         name: Restore pnpm cache
@@ -124,6 +131,12 @@ jobs:
           key: maven-cache-v1-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}-${{ matrix.java }}
           restore-keys: |
             maven-cache-v1-${{ runner.os }}-${{ matrix.java }}
+      - name: Install pnpm dependencies
+        # The fixture server serves files from node_modules. Install before it
+        # starts, so that a cache miss can't leave it nothing to serve, and so
+        # that Maven's own `pnpm install` finds node_modules up to date instead
+        # of rebuilding it under the running server.
+        run: pnpm install --frozen-lockfile
       - name: Start fixture server
         run: python -m http.server 8001 &
         working-directory: selenium/node_modules/axe-test-fixtures/fixtures
