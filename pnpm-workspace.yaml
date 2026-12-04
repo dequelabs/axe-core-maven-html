@@ -1,0 +1,16 @@
+packages:
+  - selenium
+  - playwright
+
+# No dependency may run install scripts. Add `<pkg>: true` for one that must.
+allowBuilds: {}
+
+# ~6d23h, slightly under Dependabot's 7-day cooldown.
+minimumReleaseAge: 10020 # minutes
+minimumReleaseAgeExclude:
+  - "@deque/*"
+  - "@axe-devtools/*"
+  - "@axe-core/*"
+  # The update-axe-core workflow installs a new axe-core release right after it
+  # is published.
+  - axe-core

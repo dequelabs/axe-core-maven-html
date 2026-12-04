@@ -40,10 +40,12 @@ gpg --verify selenium-4.13.0.jar.asc selenium-4.13.0.jar
 
 ## Development
 
-Install root dependencies:
+This repository uses [pnpm](https://pnpm.io/installation); the version is pinned by
+`packageManager` in `package.json`. Install dependencies for the root and the
+`selenium` and `playwright` packages:
 
 ```console
-npm install
+pnpm install
 ```
 
 Please refer to respective README for installation, usage, and configuration notes.

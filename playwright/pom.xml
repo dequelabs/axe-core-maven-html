@@ -69,20 +69,25 @@
         <version>1.15.4</version>
         <executions>
           <execution>
-            <id>install node and npm</id>
+            <id>install node and corepack</id>
             <goals>
-              <goal>install-node-and-npm</goal>
+              <goal>install-node-and-corepack</goal>
             </goals>
             <configuration>
-              <nodeVersion>v16.14.0</nodeVersion>
-              <npmVersion>8.5.5</npmVersion>
+              <nodeVersion>v24.22.3</nodeVersion>
             </configuration>
           </execution>
           <execution>
-            <id>npm install</id>
+            <id>pnpm install</id>
             <goals>
-              <goal>npm</goal>
+              <goal>corepack</goal>
             </goals>
+            <configuration>
+              <!-- Corepack runs the pnpm version that packageManager in
+                ../package.json pins. The pnpm goals of this plugin cannot
+                start pnpm 11 or later. -->
+              <arguments>pnpm install</arguments>
+            </configuration>
           </execution>
         </executions>
       </plugin>

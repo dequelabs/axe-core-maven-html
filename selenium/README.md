@@ -48,7 +48,7 @@ First time installation:
 Navigate to `selenium`:
 
 ```shell
-npm install
+pnpm install
 ```
 
 ```shell
@@ -58,7 +58,7 @@ mvn clean install
 To run the tests and start the test fixture server:
 
 ```shell
-npm start
+pnpm start
 ```
 
 ```shell

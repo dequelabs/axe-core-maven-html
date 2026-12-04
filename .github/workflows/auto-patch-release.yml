@@ -12,6 +12,10 @@ jobs:
         # Skip checks if we are not a scheduled run
         run: echo value=$(test ${{ github.event_name }} != schedule && echo true || echo false) >> "$GITHUB_OUTPUT"
 
+      # prepare_release.sh needs pnpm, and pnpm/action-setup reads its version
+      # from package.json. The release action below does its own checkout.
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Create release
         uses: dequelabs/axe-api-team-public/.github/actions/auto-patch-release-v1@main

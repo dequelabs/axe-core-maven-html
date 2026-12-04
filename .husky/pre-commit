@@ -2,4 +2,17 @@
 . "$(dirname "$0")/_/husky.sh"
 
 echo "[Husky] Pre-commit"
+
+# This repository uses pnpm: catch npm or yarn lockfiles before they're committed.
+lockfiles="$(find . -maxdepth 2 \( -name package-lock.json -o -name yarn.lock \) -not -path './node_modules/*')"
+if [ -n "$lockfiles" ]; then
+  echo "ERROR: npm or yarn lockfile found:"
+  echo "$lockfiles"
+  echo "This repository uses pnpm. Recover with:"
+  echo "  find . -maxdepth 2 \( -name package-lock.json -o -name yarn.lock \) -not -path './node_modules/*' -delete"
+  echo "  find . -name node_modules -type d -prune -exec rm -rf {} +"
+  echo "  pnpm install"
+  exit 1
+fi
+
 sh scripts/pre-commit-hook.sh

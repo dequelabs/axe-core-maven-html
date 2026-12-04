@@ -9,18 +9,20 @@ defaults: &defaults
   working_directory: ~/axe-core-maven-html
 
 jobs:
-  # fetch and cache npm dependencies
+  # fetch and cache pnpm dependencies
   dependencies_npm:
     <<: *defaults
     steps:
       - checkout
       - restore_cache:
-          key: npm-v1-deps-{{ checksum "package-lock.json" }}-{{ checksum "selenium/package-lock.json" }}-{{ checksum "playwright/package-lock.json" }}
-      - run: npm ci
-      - run: npm --prefix=selenium ci
-      - run: npm --prefix=playwright ci
+          key: pnpm-v1-deps-{{ checksum "pnpm-lock.yaml" }}
+      - run:
+          name: Install pnpm
+          # Installs the version pinned by packageManager in package.json
+          command: sudo npm install --global "$(node -p "require('./package.json').packageManager")"
+      - run: pnpm install --frozen-lockfile
       - save_cache:
-          key: npm-v1-deps-{{ checksum "package-lock.json" }}-{{ checksum "selenium/package-lock.json" }}-{{ checksum "playwright/package-lock.json" }}
+          key: pnpm-v1-deps-{{ checksum "pnpm-lock.yaml" }}
           paths:
             - node_modules
             - selenium/node_modules
@@ -31,7 +33,7 @@ jobs:
     steps:
       - checkout
       - restore_cache:
-          key: npm-v1-deps-{{ checksum "package-lock.json" }}-{{ checksum "selenium/package-lock.json" }}-{{ checksum "playwright/package-lock.json" }}
+          key: pnpm-v1-deps-{{ checksum "pnpm-lock.yaml" }}
       - run: mvn clean install -DskipTests
       - run: echo "$GPG_PRIVATE_KEY" | base64 --decode | gpg --batch --pinentry-mode loopback --passphrase-fd 3 --import 3< <(printf %s "$MAVEN_GPG_PASSPHRASE")
       - run: echo "default-key F8AF74A4CDA6E2063C8985E21A4AC53EFF73AC0F" > ~/.gnupg/gpg.conf
@@ -44,7 +46,7 @@ jobs:
     steps:
       - checkout
       - restore_cache:
-          key: npm-v1-deps-{{ checksum "package-lock.json" }}-{{ checksum "selenium/package-lock.json" }}-{{ checksum "playwright/package-lock.json" }}
+          key: pnpm-v1-deps-{{ checksum "pnpm-lock.yaml" }}
       - run: mvn clean install -DskipTests
       - run: echo "$GPG_PRIVATE_KEY" | base64 --decode | gpg --batch --pinentry-mode loopback --passphrase-fd 3 --import 3< <(printf %s "$MAVEN_GPG_PASSPHRASE")
       - run: echo "default-key F8AF74A4CDA6E2063C8985E21A4AC53EFF73AC0F" > ~/.gnupg/gpg.conf
