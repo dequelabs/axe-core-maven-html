@@ -13,6 +13,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # prepare_release.sh needs pnpm, and pnpm/action-setup reads its version
+      # from package.json, so check out here instead of in the release action.
+      - uses: actions/checkout@v7
+        with:
+          # Fetch all history
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: dequelabs/axe-api-team-public/.github/actions/create-release-candidate-v1@main
         with:
           token: ${{ secrets.PAT }}
@@ -20,5 +27,6 @@ jobs:
           head: "develop"
           release-script-path: "./.github/scripts/prepare_release.sh"
           version-locked: ${{ inputs.version-locked }}
+          should-checkout: "false"
         env:
           GH_TOKEN: ${{ secrets.GH_PROJECT_TOKEN }}

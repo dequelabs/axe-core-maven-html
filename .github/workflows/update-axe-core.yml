@@ -6,9 +6,16 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 1
+    timeout-minutes: 5
+    env:
+      # `pnpm add` runs the workspace root's "prepare" script, which would
+      # otherwise install husky's git hooks before the update commit is made.
+      HUSKY: 0
     steps:
       - uses: actions/checkout@v7
+      # The update action runs `pnpm add` in each package that depends on
+      # axe-core; pnpm's version comes from packageManager in package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@v7
         with:
           node-version: 22

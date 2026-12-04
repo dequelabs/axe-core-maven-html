@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Set up JDK ${{ matrix.java }}
         uses: actions/setup-java@v6
@@ -18,14 +19,17 @@ jobs:
           java-version: ${{ matrix.java }}
           distribution: "temurin"
 
-      - name: Cache npm dependencies
+      - name: Cache pnpm dependencies
         uses: actions/cache@v6.1.0
-        id: npm-cache
+        id: pnpm-cache
         with:
-          path: "**/node_modules"
-          key: npm-cache-v1-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
+          path: |
+            node_modules
+            selenium/node_modules
+            playwright/node_modules
+          key: pnpm-cache-v1-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
-            npm-cache-v1-${{ runner.os }}-
+            pnpm-cache-v1-${{ runner.os }}-
       - name: Cache Maven dependencies
         uses: actions/cache@v6.1.0
         id: maven-cache
@@ -39,13 +43,10 @@ jobs:
         # https://github.com/actions/cache#skipping-steps-based-on-cache-hit
         if: steps.maven-cache.outputs.cache-hit != 'true'
         run: mvn clean install -DskipTests
-      - name: Install NPM dependencies
+      - name: Install pnpm dependencies
         # https://github.com/actions/cache#skipping-steps-based-on-cache-hit
-        if: steps.npm-cache.outputs.cache-hit != 'true'
-        run: |
-          npm ci &&
-          npm --prefix=selenium ci &&
-          npm --prefix=playwright ci
+        if: steps.pnpm-cache.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
 
   license-check:
     needs: build
@@ -69,14 +70,18 @@ jobs:
         java: [8, 11, 17]
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/cache@v6.1.0
-        name: Restore npm cache
-        id: npm-cache
+        name: Restore pnpm cache
+        id: pnpm-cache
         with:
-          path: "**/node_modules"
-          key: npm-cache-v1-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
+          path: |
+            node_modules
+            selenium/node_modules
+            playwright/node_modules
+          key: pnpm-cache-v1-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
-            npm-cache-v1-${{ runner.os }}-
+            pnpm-cache-v1-${{ runner.os }}-
       - uses: actions/cache@v6.1.0
         name: Restore Maven cache
         id: maven-cache
@@ -86,7 +91,7 @@ jobs:
           restore-keys: |
             maven-cache-v1-${{ runner.os }}-${{ matrix.java }}
       - name: Start fixture server
-        run: npm --prefix=playwright start &
+        run: pnpm --dir playwright start &
       - name: Run Playwright tests
         run: mvn test -q -pl playwright -am
 
@@ -101,13 +106,16 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
       - uses: actions/cache@v6.1.0
-        name: Restore npm cache
-        id: npm-cache
+        name: Restore pnpm cache
+        id: pnpm-cache
         with:
-          path: "**/node_modules"
-          key: npm-cache-v1-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
+          path: |
+            node_modules
+            selenium/node_modules
+            playwright/node_modules
+          key: pnpm-cache-v1-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
-            npm-cache-v1-${{ runner.os }}-
+            pnpm-cache-v1-${{ runner.os }}-
       - uses: actions/cache@v6.1.0
         name: Restore Maven cache
         id: maven-cache
