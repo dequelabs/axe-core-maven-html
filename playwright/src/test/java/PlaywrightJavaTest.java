@@ -10,6 +10,7 @@ import com.deque.html.axecore.playwright.Reporter;
 import com.deque.html.axecore.results.AxeResults;
 import com.deque.html.axecore.results.CheckedNode;
 import com.deque.html.axecore.results.Rule;
+import com.deque.html.axecore.selenium.AxeSourceFixture;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserType;
@@ -24,12 +25,10 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.URISyntaxException;
 import java.net.URL;
-import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardOpenOption;
 import java.util.*;
 import java.util.stream.Collectors;
 import javax.naming.OperationNotSupportedException;
@@ -40,7 +39,7 @@ public class PlaywrightJavaTest {
   private Page page;
   private Browser browser;
 
-  private static String oldSource;
+  private static AxeSourceFixture axeSource;
   private static HttpServer cspSandboxServer;
 
   private final String server = "http://localhost:1337/";
@@ -48,9 +47,15 @@ public class PlaywrightJavaTest {
   @org.junit.Rule public ExpectedException expectedException;
 
   @BeforeClass
-  public static void reloadSource() throws IOException {
-    URL oldSourceUrl = AxeBuilder.class.getResource("/axe.min.js");
-    oldSource = URLReader(oldSourceUrl, StandardCharsets.UTF_8);
+  public static void captureSource() throws IOException, URISyntaxException {
+    axeSource = AxeSourceFixture.capture();
+  }
+
+  @AfterClass
+  public static void verifySource() throws IOException {
+    if (axeSource != null) {
+      axeSource.assertPristine();
+    }
   }
 
   @BeforeClass
@@ -97,11 +102,13 @@ public class PlaywrightJavaTest {
 
   @After
   public void teardown() throws IOException {
-    URL currentSource = AxeBuilder.class.getResource("/axe.min.js");
-
-    Files.write(Paths.get(currentSource.getPath()), oldSource.getBytes());
-
-    browser.close();
+    try {
+      axeSource.restore();
+    } finally {
+      if (browser != null) {
+        browser.close();
+      }
+    }
   }
 
   /**
@@ -118,30 +125,16 @@ public class PlaywrightJavaTest {
         .collect(Collectors.toList());
   }
 
-  public static String URLReader(URL url, Charset encoding) throws IOException {
-    String content;
-    try (Scanner scanner = new Scanner(url.openStream(), String.valueOf(encoding))) {
-      content = scanner.useDelimiter("\\A").next();
-    }
-    return content;
+  private void overwriteAxeSourceWithString(File source) throws IOException {
+    axeSource.write(new String(Files.readAllBytes(source.toPath()), StandardCharsets.UTF_8));
   }
 
-  private void overwriteAxeSourceWithString(File source) throws IOException, URISyntaxException {
-    URL axeUrl = AxeBuilder.class.getResource("/axe.min.js");
-    Files.write(
-        Paths.get(axeUrl.toURI().getPath()),
-        new String(Files.readAllBytes(Paths.get(source.getPath()))).getBytes(),
-        StandardOpenOption.WRITE);
+  private void overwriteAxeSourceWithString(String source) throws IOException {
+    axeSource.write(source);
   }
 
-  private void overwriteAxeSourceWithString(String source) throws IOException, URISyntaxException {
-    URL axeUrl = AxeBuilder.class.getResource("/axe.min.js");
-    Files.write(Paths.get(axeUrl.toURI().getPath()), source.getBytes(), StandardOpenOption.WRITE);
-  }
-
-  private void appendAxeSourceWithString(String source) throws IOException, URISyntaxException {
-    URL axeUrl = AxeBuilder.class.getResource("/axe.min.js");
-    Files.write(Paths.get(axeUrl.toURI().getPath()), source.getBytes(), StandardOpenOption.APPEND);
+  private void appendAxeSourceWithString(String source) throws IOException {
+    axeSource.append(source);
   }
 
   private void appendIframe(String id, String sandbox, String src) {
@@ -432,14 +425,14 @@ public class PlaywrightJavaTest {
     page.navigate(server + "nested-iframes.html");
 
     AxeBuilder legacyRun = new AxeBuilder(page);
-    overwriteAxeSourceWithString(oldSource + downloadFromURL(server + "axe-force-legacy.js"));
+    overwriteAxeSourceWithString(
+        axeSource.originalText() + downloadFromURL(server + "axe-force-legacy.js"));
     AxeResults legacyResults = legacyRun.analyze();
 
     page.navigate(server + "nested-iframes.html");
 
     AxeBuilder normalRun = new AxeBuilder(page);
-    URL current = AxeBuilder.class.getResource("/axe.min.js");
-    Files.write(Paths.get(current.toURI()), oldSource.getBytes());
+    axeSource.restore();
     AxeResults normalResults = normalRun.analyze();
 
     // set timestamp and name of engine to match legacy to compare results
