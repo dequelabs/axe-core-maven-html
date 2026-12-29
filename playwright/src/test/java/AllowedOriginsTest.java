@@ -11,15 +11,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URISyntaxException;
 import java.net.URL;
-import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Objects;
 import java.util.Scanner;
 import org.junit.After;
+import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -29,24 +25,22 @@ public class AllowedOriginsTest {
   private Page page;
   private Browser browser;
 
-  private static String axeSource;
+  private static AxeSourceFixture axeSource;
 
   private String addr() {
     return "http://localhost:1337";
   }
 
   @BeforeClass
-  public static void reloadSource() throws IOException {
-    URL oldSourceUrl = AxeBuilder.class.getResource("/axe.min.js");
-    axeSource = URLReader(oldSourceUrl, StandardCharsets.UTF_8);
+  public static void captureSource() throws IOException, URISyntaxException {
+    axeSource = AxeSourceFixture.capture();
   }
 
-  private static String URLReader(URL url, Charset encoding) throws IOException {
-    String content;
-    try (Scanner scanner = new Scanner(url.openStream(), String.valueOf(encoding))) {
-      content = scanner.useDelimiter("\\A").next();
+  @AfterClass
+  public static void verifySource() throws IOException {
+    if (axeSource != null) {
+      axeSource.assertPristine();
     }
-    return content;
   }
 
   private String downloadFromURL(String url) throws Exception {
@@ -57,8 +51,7 @@ public class AllowedOriginsTest {
   }
 
   private void overwriteAxeSourceWithString(String source) throws IOException, URISyntaxException {
-    URL axeUrl = AxeBuilder.class.getResource("/axe.min.js");
-    Files.write(Paths.get(axeUrl.toURI().getPath()), source.getBytes(), StandardOpenOption.WRITE);
+    axeSource.write(source);
   }
 
   private Object getAllowedOrigins() {
@@ -69,20 +62,18 @@ public class AllowedOriginsTest {
   public void setup() throws Exception {
     Playwright playwright = Playwright.create();
     browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true));
-    axeSource =
-        URLReader(
-            Objects.requireNonNull(AxeBuilder.class.getResource("/axe.min.js")),
-            StandardCharsets.UTF_8);
-
     page = browser.newPage();
   }
 
   @After
   public void teardown() throws IOException {
-    URL currentSource = AxeBuilder.class.getResource("/axe.min.js");
-    Files.write(Paths.get(currentSource.getPath()), axeSource.getBytes());
-
-    browser.close();
+    try {
+      axeSource.restore();
+    } finally {
+      if (browser != null) {
+        browser.close();
+      }
+    }
   }
 
   @Test
